@@ -42,8 +42,6 @@ my_plugin() {
 # -----------------------------------------------------------------------------
 
 ext_plugin "tpope/vim-fugitive"
-ext_plugin "tpope/vim-surround"
-ext_plugin "tpope/vim-repeat"
 ext_plugin "godlygeek/tabular"
 ext_plugin "nvim-treesitter/nvim-treesitter"
 
