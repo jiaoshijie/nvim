@@ -106,7 +106,7 @@ o.switchbuf = "uselast"
 o.backup = false
 o.swapfile = false
 o.undofile = true
-o.undodir = string.format("/tmp/.nvim-%d-undodir", vim.uv.getuid())
+o.undodir = fmt("/tmp/.nvim-%d-undodir", vim.uv.getuid())
 
 -- NOTE: colorscheme
 o.signcolumn = "no"
@@ -162,6 +162,18 @@ command("Todo", kit.edit_my_todolist, { nargs = 0 })
 keymap("n", "<leader>fc", kit.clean_trailing_spaces_and_lines, keymap_opts)
 keymap("n", "<leader>qq", function() kit.toggle_qf_list("quickfix", "c") end, keymap_opts)
 keymap("n", "<leader>ql", function() kit.toggle_qf_list("loclist", "l") end, keymap_opts)
+keymap("n", "cs", function()
+    vim.ui.input({ prompt = "Surround(change): " }, function(input)
+        if not input or #input < 2 then return end
+        kit.surround_dc(input:sub(1, 1), input:sub(2, 2))
+    end)
+end, keymap_opts)
+keymap("n", "ds", function()
+    vim.ui.input({ prompt = "Surround(delete): " }, function(input)
+        if not input or #input < 1 then return end
+        kit.surround_dc(input:sub(1, 1))
+    end)
+end, keymap_opts)
 
 -----------------------------> diagnostic <------------------------------------
 vim.diagnostic.config({

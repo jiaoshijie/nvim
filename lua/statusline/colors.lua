@@ -94,27 +94,6 @@ local hls = {
             bold = true,
         },
     },
-    lsp = {
-        symbols = {
-            fg = c.yellow,
-            bg = c.bg,
-        },
-        info = {
-            fg = c.green,
-            bg = c.black,
-            bold = true,
-        },
-        warn = {
-            fg = c.orange,
-            bg = c.black,
-            bold = true,
-        },
-        error = {
-            fg = c.red,
-            bg = c.black,
-            bold = true,
-        },
-    },
     git = {
         branch = {
             fg = c.black,

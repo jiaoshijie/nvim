@@ -2,6 +2,7 @@ local _M = {}
 local o = vim.opt
 local vf = vim.fn
 local api = vim.api
+local fmt = string.format
 
 local ignore_patterns = {
     "*.bmp", "*.png", "*.jpg", "*.gif", "*.img",  -- images
@@ -47,7 +48,7 @@ end
 -- NOTE: args
 --   cmd: the command that need to be execute as root user.
 --   verbose: if true, print the `cmd` output, if false, ignore the `cmd` output
-_M.sudo_exec = function(cmd, verbose)
+local sudo_exec = function(cmd, verbose)
     vf.inputsave() -- `:h input()`
     local password = vf.inputsecret("Password: ")
     vim.cmd("redraw")  -- clear the cmd line
@@ -61,7 +62,7 @@ _M.sudo_exec = function(cmd, verbose)
     -- NOTE: `sudo` flags explain
     --   -p '': overwrite the default prompt of sudo program to ''(empty string)
     --   -S: read the password from stdin and write the prompt to stderr instead of stdout
-    local out = vf.system(string.format("sudo -p '' -S %s", cmd), password)
+    local out = vf.system(fmt("sudo -p '' -S %s", cmd), password)
     if vim.v.shell_error ~= 0 then
         _M.echo_err_msg(out)
         return false
@@ -84,14 +85,14 @@ _M.sudo_write = function()
     -- NOTE: I think using `dd` should be ok.
     -- `bs=1048576` is equivalent to `bs=1M` for GNU dd or `bs=1m` for BSD dd
     -- Both `bs=1M` and `bs=1m` are non-POSIX
-    local cmd = string.format("dd if=%s of=%s bs=1048576",
+    local cmd = fmt("dd if=%s of=%s bs=1048576",
     vim.fn.shellescape(tempfile),
     vim.fn.shellescape(filepath))
 
     -- NOTE: no need to check error as this fails the entire function
-    api.nvim_exec2(string.format("silent write! %s", tempfile), { output = false })
-    if _M.sudo_exec(cmd) then
-        api.nvim_echo({{string.format([["%s" written]], filepath)}}, true, { verbose = false })
+    api.nvim_exec2(fmt("silent write! %s", tempfile), { output = false })
+    if sudo_exec(cmd) then
+        api.nvim_echo({{fmt([["%s" written]], filepath)}}, true, { verbose = false })
         vim.cmd("silent! edit!")
     end
     vf.delete(tempfile)
@@ -227,12 +228,12 @@ _M.find_files_cmd = function(arg)
         end
 
         for _, val in ipairs(ignore_patterns) do
-            table.insert(cmd, string.format(ff, val))
+            table.insert(cmd, fmt(ff, val))
         end
 
         if type(arg.ignore_patterns) == "table" then
             for _, val in ipairs(arg.ignore_patterns) do
-                table.insert(cmd, string.format(ff, val))
+                table.insert(cmd, fmt(ff, val))
             end
         end
 
@@ -240,6 +241,115 @@ _M.find_files_cmd = function(arg)
     end
 
     return arg.find_files_cmd
+end
+
+local surround_lhs = {
+    ['"'] = '"', ["'"] = "'", ["`"] = "`",
+    ["["] = "[", ["]"] = "[ ",
+    ["("] = "(", [")"] = "( ", ["b"] = "(",
+    ["{"] = "{", ["}"] = "{ ", ["B"] = "{",
+    ["<"] = "<", [">"] = "< ",
+}
+
+local surround_rhs = {
+    ['"'] = '"', ["'"] = "'", ["`"] = "`",
+    ["["] = "]", ["]"] = " ]",
+    ["("] = ")", [")"] = " )", ["b"] = ")",
+    ["{"] = "}", ["}"] = " }", ["B"] = "}",
+    ["<"] = ">", [">"] = " >",
+}
+
+-- delete change
+_M.surround_dc = function(src, dst)
+    local delete = dst == nil
+    local del_ctrl, ins_ctrl, put_ctrl, move_ctrl  = "2i", "i", "P", ""
+    local pat, cline, lpunct, rpunct
+    local reg_old_val, cb_old_val
+
+    if not delete then
+        lpunct, rpunct = surround_lhs[dst], surround_rhs[dst]
+        if surround_lhs[src] == lpunct then return end
+    end
+
+    if not surround_lhs[src] or (not delete and not lpunct) then
+        _M.echo_info_msg_no_hist("surround: Invalid src or dst symbol")
+        return
+    end
+
+    local cpos = vim.api.nvim_win_get_cursor(0)
+    local m_p_spos = vim.api.nvim_buf_get_mark(0, "<")
+    local m_p_epos = vim.api.nvim_buf_get_mark(0, ">")
+    vim.cmd(fmt([[keepjumps normal! vi%s]], src))
+    local m_spos = vim.api.nvim_buf_get_mark(0, "<")
+    local m_epos = vim.api.nvim_buf_get_mark(0, ">")
+
+    -- surround: Only support single line operation
+    if m_spos[1] ~= m_epos[1] then goto recover end
+
+    cline = vim.api.nvim_get_current_line()
+    if #cline == m_epos[2] + 2 then
+        ins_ctrl = "a"
+        if delete then
+            put_ctrl = "p"
+        end
+    end
+
+    cb_old_val = vim.api.nvim_get_option_value("clipboard", { scope = "global" })
+    vim.api.nvim_set_option_value("clipboard", "", { scope = "global" })
+
+    src = src == "b" and "(" or src
+    src = src == "B" and "{" or src
+    if not src:match("[\"'`]") then
+        del_ctrl = "a"
+        if not delete and #lpunct > 1 then
+            move_ctrl = "h"
+        end
+    end
+
+    reg_old_val = vim.fn.getreg('"')
+    vim.fn.setreg('"', "")
+    vim.cmd([[keepjumps normal! di]] .. src)
+    if #vim.fn.getreg('"') == 0 then goto recover end
+
+    cpos = vim.api.nvim_win_get_cursor(0)
+    if not delete then
+        pat = fmt([["_d%s%s%s%s%s%s%s]],
+            del_ctrl, src, ins_ctrl, lpunct, rpunct, move_ctrl, put_ctrl)
+    else
+        pat = fmt([["_d%s%s%s]], del_ctrl, src, put_ctrl)
+    end
+    vim.cmd([[keepjumps normal! ]] .. pat)
+
+    ::recover::
+    vim.fn.setreg('"', reg_old_val)
+    vim.api.nvim_set_option_value("clipboard", cb_old_val, { scope = "global" })
+    vim.api.nvim_win_set_cursor(0, cpos)
+    vim.api.nvim_buf_set_mark(0, "<", m_p_spos[1], m_p_spos[2], {})
+    vim.api.nvim_buf_set_mark(0, ">", m_p_epos[1], m_p_epos[2], {})
+end
+
+_M.lsp_on_attach = function(client, bufnr)
+    -- NOTE: `h lsp-default`
+    -- NOTE: `h diagnostic-defaults`
+    -- `vim.diagnostic.setloclist` or `vim.diagnostic.setqflist`
+    local opts = { silent = true, buffer = bufnr }
+
+    vim.keymap.set("n", "K", function()
+        vim.lsp.buf.hover({ border = "rounded" })
+    end, opts)
+    vim.keymap.set("i", "<C-k>", function()
+        vim.lsp.buf.signature_help({ border = "rounded" })
+    end, opts)
+
+    if client.server_capabilities.completionProvider then
+        vim.lsp.completion.enable(true, client.id, bufnr, { autotrigger = false })
+    end
+
+    -- NOTE: `:h lsp-semantic-highlight`
+    if client.server_capabilities.semanticTokensProvider then
+        -- Disable lsp highlight, treesitter is enough
+        vim.lsp.semantic_tokens.enable(false, { bufnr = bufnr, client_id = client.id })
+    end
 end
 
 return _M

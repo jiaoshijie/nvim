@@ -2,7 +2,7 @@ return {
     name = "lua language server",
     cmd = { "lua-language-server" },
     root_dir = vim.fs.root(0, { ".luarc.json", ".luarc.jsonc", ".luacheckrc", ".stylua.toml", "stylua.toml", "selene.toml", "selene.yml", ".git"}),
-    on_attach = require("lsp.on_attach"),
+    on_attach = require("kit").lsp_on_attach,
     filetypes = { "lua" },
     settings = {
         Lua = {

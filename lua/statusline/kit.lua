@@ -1,9 +1,7 @@
 local _M = {}
 local fn = vim.fn
-local dia, dia_s = vim.diagnostic, vim.diagnostic.severity
 local fmt = string.format
 
-local lsp_statusline = require("lsp.statusline").statusline
 local nc_hl = "NC_inactive"
 
 local compile_ok, compile = pcall(require, "compile")
@@ -102,45 +100,6 @@ _M.file_format = function()
     }
 end
 
-local get_diagnostic = function(prefix, s0, s1)
-    local count = #dia.get(0, { severity = s0 })
-
-    if s1 then count = count + #dia.get(0, { severity = s1 }) end
-
-    if count < 1 then
-        return ""
-    end
-    return fmt(" %s:%d ", prefix, count)
-end
-
-_M.lsp_symbols = function()
-    return {
-        hlname = is_active() and "lsp_symbols" or nc_hl,
-        text = is_active() and lsp_statusline() or "",
-    }
-end
-
-_M.lsp_info = function()
-    return {
-        text = get_diagnostic("I", dia_s.INFO, dia_s.HINT),
-        hlname = "lsp_info",
-    }
-end
-
-_M.lsp_warn = function()
-    return {
-        text = get_diagnostic("W", dia_s.WARN),
-        hlname = "lsp_warn",
-    }
-end
-
-_M.lsp_error = function()
-    return {
-        text = get_diagnostic("E", dia_s.ERROR),
-        hlname = "lsp_error",
-    }
-end
-
 local git_branch = function()
     if not is_active() or vim.g.loaded_fugitive ~= 1 then return "" end
     local branch = vim.fn['FugitiveStatusline']()
@@ -152,6 +111,14 @@ _M.git_branch = function()
         text = git_branch(),
         hlname = "git_branch",
     }
+end
+
+_M.diagnostic_info = function()
+    local winid = vim.g.statusline_winid
+
+    if not vim.api.nvim_win_is_valid(winid) then return "" end
+    local status = vim.diagnostic.status(vim.api.nvim_win_get_buf(winid))
+    return status == "" and "" or fmt(" [%s] ", status)
 end
 
 _M.compilation_info = function()
