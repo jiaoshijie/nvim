@@ -69,11 +69,6 @@ local hls = {
         },
     },
     file = {
-        indent = {
-            fg = c.yellow,
-            bg = c.bg,
-            bold = true,
-        },
         name = {
             fg = c.yellow,
             bg = c.bg,

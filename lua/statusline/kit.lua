@@ -77,14 +77,6 @@ _M.file_info = function()
     }
 end
 
-_M.file_indent = function()
-    local sot = vim.bo.expandtab and " S:" .. vim.bo.shiftwidth or " T:" .. vim.bo.tabstop
-    return {
-        hlname = is_active() and "file_indent" or nc_hl,
-        text = is_active() and sot .. " " or "",
-    }
-end
-
 _M.file_type = function()
     return {
         hlname = is_active() and "file_type" or nc_hl,
@@ -100,15 +92,11 @@ _M.file_format = function()
     }
 end
 
-local git_branch = function()
+_M.git_branch = function()
     if not is_active() or vim.g.loaded_fugitive ~= 1 then return "" end
     local branch = vim.fn['FugitiveStatusline']()
-    return #branch > 0 and fmt("  %s ", branch:sub(6, -3)) or ""
-end
-
-_M.git_branch = function()
     return {
-        text = git_branch(),
+        text = #branch > 0 and fmt("  %s ", branch:sub(6, -3)) or "",
         hlname = "git_branch",
     }
 end

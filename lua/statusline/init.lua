@@ -12,16 +12,16 @@ local opt = {
         [6] = kit.file_type,
         [7] = "%=",
         [8] = "%<",
-        [9] = kit.file_indent,
-        [10] = kit.file_format,
-        [11] = kit.file_pos,
+        [9] = kit.file_format,
+        [10] = kit.file_pos,
     },
     winbar = {
         [1] = "%<",
         [2] = kit.file_name,
         [3] = kit.file_info,
-        [4] = kit.compilation_info,
-        [5] = kit.diagnostic_info,
+        [4] = "%=",
+        [5] = kit.compilation_info,
+        [6] = kit.diagnostic_info,
     }
 }
 

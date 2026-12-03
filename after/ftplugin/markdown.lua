@@ -5,8 +5,6 @@ local command = vim.api.nvim_buf_create_user_command
 vim.opt_local.conceallevel = 3
 vim.opt_local.concealcursor = ""
 vim.opt_local.shiftwidth = 2
-vim.opt_local.tabstop = 2
-vim.opt_local.softtabstop = 2
 
 map('n', '<localleader>f', '/<++><cr>:nohl<cr>"_c4l', { buffer = true, silent = true })
 map('i', '<localleader>f', '<Esc>/<++><cr>:nohl<cr>"_c4l', { buffer = true })

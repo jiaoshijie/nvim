@@ -11,8 +11,7 @@ local fmt = string.format
 o.modeline = false
 o.modelines = 0
 
-vim.g.loaded_python_provider = 0  -- To disable Python2 support
-vim.g.loaded_node_provider = 0
+vim.g.loaded_node_provider = 0    -- To disable Node.js support
 vim.g.loaded_perl_provider = 0    -- To disable Perl support
 vim.g.loaded_ruby_provider = 0    -- To disable Ruby support
 vim.g.loaded_python3_provider = 0 -- To disable Python3 support
@@ -31,7 +30,6 @@ keymap({"n", "v"}, "<Space>", "<NOP>", keymap_opts)
 keymap("v", "J", ":m '>+1<cr>gv=gv", keymap_opts)
 keymap("v", "K", ":m '<-2<cr>gv=gv", keymap_opts)
 keymap("n", "<leader>/", [[/\<\><left><left>]])  -- NOTE: `:h pattern.txt{magic}` `:h :substitute`
-keymap("n", "<leader>ps", "<Cmd>setlocal spell! spelllang=en_us<CR>", keymap_opts)
 keymap("n", "Q", "q:", keymap_opts)
 keymap("t", "<Esc>", [[<C-\><C-n>]], keymap_opts)
 -- https://www.reddit.com/r/neovim/comments/1kv7som/search_within_selection_in_neovim/
@@ -70,6 +68,7 @@ o.updatetime = 500   -- 1. CursorHold event 2. write back swap file(not used) to
 o.exrc = true
 o.secure = true
 o.sessionoptions:append('localoptions')
+o.spelllang = "en_us"
 
 -- NOTE: completion
 o.completeopt = "menuone,noselect"
@@ -77,8 +76,8 @@ o.dictionary = "/usr/share/dict/words"
 o.complete = ".,w,b"
 o.path:append("**")
 o.pumblend = 7
-o.pumborder = "bold"
-o.ph = 15
+o.pumborder = "rounded"
+o.pumheight = 15
 o.shortmess:append("c")
 o.wildignore:append("*.o,*.a,*.so,tags")
 
@@ -86,14 +85,13 @@ o.wildignore:append("*.o,*.a,*.so,tags")
 o.ignorecase = true
 o.smartcase = true
 
--- NOTE: indent
-o.expandtab = true  -- When expandtab is on, how many space a tab should represent
-o.shiftwidth = 4  -- set the indent width
-o.tabstop = 4  -- A single <tab> character '\t' should take how many normal character length
-o.softtabstop = 4  -- When on, a <tab> press in the begin of the line is base on `shiftwidth`, not `tabstop` or `softtabstop`
-o.smartindent = true
-o.smarttab = true
-o.shiftround = true  -- for `<<` and `>>` in normal mode
+-- NOTE: indentation configuration `:h 30.5`
+-- `tabstop` keep it with the default value
+o.shiftwidth = 4    -- i_<C-t> i_<C-d>
+o.expandtab = true  -- use spaces
+o.softtabstop = -1  -- use the value of shiftwidth. controls where the <tab> stops
+o.smarttab = false  -- its value doesn't matter at all
+o.shiftround = true -- make << and >> respecting the value of shiftwidth
 
 -- NOTE: substitute
 o.inccommand = "nosplit"  -- explicitly disable this
@@ -161,6 +159,7 @@ command("Todo", kit.edit_my_todolist, { nargs = 0 })
 keymap("n", "<leader>fc", kit.clean_trailing_spaces_and_lines, keymap_opts)
 keymap("n", "<leader>qq", function() kit.toggle_qf_list("quickfix", "c") end, keymap_opts)
 keymap("n", "<leader>ql", function() kit.toggle_qf_list("loclist", "l") end, keymap_opts)
+
 keymap("n", "cs", function()
     local esc_code = vim.keycode("<Esc>")
     local ok, src, dst
@@ -176,69 +175,8 @@ keymap("n", "ds", function()
     kit.surround_dc(src)
 end, keymap_opts)
 
------------------------------> diagnostic <------------------------------------
-vim.diagnostic.config({
-    virtual_text = true,
-    virtual_lines = false,
-    update_in_insert = false,
-    underline = true,
-    severity_sort = true,
-    float = { border = "rounded" },
-})
-
---------------------------------> lsp <----------------------------------------
--- disable lsp-semantic-highlight, treesitter is good enough
-vim.lsp.semantic_tokens.enable(false)
--- `shellcheck` is more useful than lsp for shell script
+vim.diagnostic.config({ signs = false, virtual_text = true })
+vim.lsp.semantic_tokens.enable(false)  -- disable lsp-semantic-highlight
 vim.lsp.enable({ "lua" })
 
------------------------------> dir <------------------------------------------
-
-vim.api.nvim_create_autocmd('User', {
-    pattern = 'DirReadPost',
-    callback = function(_)
-        if not kit.v.dir_show_hidden then
-            vim.cmd([[silent keeppatterns g/^\./d _]])
-        end
-    end,
-})
-
-local jsj_dir_ns = vim.api.nvim_create_namespace('jsj.built-in.dir.decoration_ns')
-vim.api.nvim_set_decoration_provider(jsj_dir_ns, {
-    on_win = function(_, _, buf)
-        return vim.bo[buf].filetype == 'directory'
-    end,
-    on_range = function(_, _, buf, row)
-        local dir = vim.api.nvim_buf_get_name(buf)
-        local name = vim.api.nvim_buf_get_lines(buf, row, row + 1, true)[1]
-        local path = vim.fs.joinpath(dir, (name:gsub('/$', '')))
-        local stat = vim.uv.fs_lstat(path) or {}
-        if stat.type == 'file'
-            and bit.band(stat.mode, tonumber('111', 8)) ~= 0 then
-            vim.api.nvim_buf_set_extmark(buf, jsj_dir_ns, row, 0, {
-                hl_group = "netrwExe",
-                end_col = -1,
-                ephemeral = true,
-            })
-        end
-        if stat.type == 'link' then
-            local target = vim.uv.fs_readlink(path)
-            local hl_group = target and 'netrwSymLink' or "Error"
-
-            if target then
-                local lpath = target:sub(1, 1) == "/" and target or vim.fs.joinpath(dir, (target:gsub('/$', '')))
-                if not vim.uv.fs_stat(lpath) then
-                    hl_group = "Removed"
-                end
-            end
-
-            vim.api.nvim_buf_set_extmark(buf, jsj_dir_ns, row, 0, {
-                virt_text = { { fmt('-> %s', target or "???"), hl_group } },
-                virt_text_pos = 'eol',
-                ephemeral = true,
-            })
-        end
-        --- @diagnostic disable-next-line: return-type-mismatch
-        return row + 1
-    end,
-})
+require("dir")
