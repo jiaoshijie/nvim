@@ -162,16 +162,18 @@ keymap("n", "<leader>fc", kit.clean_trailing_spaces_and_lines, keymap_opts)
 keymap("n", "<leader>qq", function() kit.toggle_qf_list("quickfix", "c") end, keymap_opts)
 keymap("n", "<leader>ql", function() kit.toggle_qf_list("loclist", "l") end, keymap_opts)
 keymap("n", "cs", function()
-    vim.ui.input({ prompt = "Surround(change): " }, function(input)
-        if not input or #input < 2 then return end
-        kit.surround_dc(input:sub(1, 1), input:sub(2, 2))
-    end)
+    local esc_code = vim.keycode("<Esc>")
+    local ok, src, dst
+    ok, src = pcall(vim.fn.getcharstr)
+    if not ok or src == esc_code then return end
+    ok, dst = pcall(vim.fn.getcharstr)
+    if not ok or dst == esc_code then return end
+    kit.surround_dc(src, dst)
 end, keymap_opts)
 keymap("n", "ds", function()
-    vim.ui.input({ prompt = "Surround(delete): " }, function(input)
-        if not input or #input < 1 then return end
-        kit.surround_dc(input:sub(1, 1))
-    end)
+    local ok, src = pcall(vim.fn.getcharstr)
+    if not ok or src == vim.keycode("<Esc>") then return end
+    kit.surround_dc(src)
 end, keymap_opts)
 
 -----------------------------> diagnostic <------------------------------------

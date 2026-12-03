@@ -264,23 +264,22 @@ _M.surround_dc = function(src, dst)
         if surround_lhs[src] == lpunct then return end
     end
 
-    if not surround_lhs[src] or (not delete and not lpunct) then
-        _M.echo_info_msg_no_hist("surround: Invalid src or dst symbol")
-        return
-    end
+    -- surround: Invalid src or dst symbol
+    if not surround_lhs[src] or (not delete and not lpunct) then return end
 
     cpos = vim.api.nvim_win_get_cursor(0)
     m_old_spos = vim.api.nvim_buf_get_mark(0, "<")
     m_old_epos = vim.api.nvim_buf_get_mark(0, ">")
-    vim.cmd(fmt([[keepjumps normal! vi%s]], src))
+    vim.cmd(fmt([[keepjumps normal! va%s]], src))
+    vim.api.nvim_win_set_cursor(0, cpos)
     m_spos = vim.api.nvim_buf_get_mark(0, "<")
     m_epos = vim.api.nvim_buf_get_mark(0, ">")
 
     -- surround: Only support single line operation
-    if m_spos[1] ~= m_epos[1] then goto recover1 end
+    if m_spos[1] ~= m_epos[1] or cpos[1] ~= m_spos[1] then goto recover1 end
 
     cline = vim.api.nvim_get_current_line()
-    if #cline == m_epos[2] + 2 then
+    if #cline == m_epos[2] + 1 then
         ins_ctrl = "a"
         if delete then
             put_ctrl = "p"
