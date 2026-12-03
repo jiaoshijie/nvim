@@ -30,7 +30,6 @@ keymap("n", "<C-b>", "<Nop>")  -- only use <C-d>
 keymap({"n", "v"}, "<Space>", "<NOP>", keymap_opts)
 keymap("v", "J", ":m '>+1<cr>gv=gv", keymap_opts)
 keymap("v", "K", ":m '<-2<cr>gv=gv", keymap_opts)
-keymap("n", "<leader><leader>", "<C-^>", keymap_opts)
 keymap("n", "<leader>/", [[/\<\><left><left>]])  -- NOTE: `:h pattern.txt{magic}` `:h :substitute`
 keymap("n", "<leader>ps", "<Cmd>setlocal spell! spelllang=en_us<CR>", keymap_opts)
 keymap("n", "Q", "q:", keymap_opts)
@@ -58,7 +57,7 @@ o.hidden = true
 o.confirm = true
 o.lazyredraw = true
 o.nrformats = ""   -- For <C-a> and <C-x>
-o.diffopt = "vertical,filler,context:3,foldcolumn:1,internal,algorithm:histogram,indent-heuristic"  -- TODO: `:h diffopt` linematch
+o.diffopt:append('algorithm:histogram')
 vim.g.editorconfig = true  -- EditorConfig  `:h editorconfig`
 o.colorcolumn = "79"
 o.scrolloff = 6
@@ -179,55 +178,16 @@ end, keymap_opts)
 vim.diagnostic.config({
     virtual_text = true,
     virtual_lines = false,
-    signs = {
-        text = {
-            [vim.diagnostic.severity.ERROR] = "E",
-            [vim.diagnostic.severity.WARN]  = "W",
-            [vim.diagnostic.severity.HINT] = "",
-            [vim.diagnostic.severity.INFO] = "",
-        }
-    },
     update_in_insert = false,
     underline = true,
     severity_sort = true,
-    float = {
-        border = "rounded",
-    },
+    float = { border = "rounded" },
 })
 
 --------------------------------> lsp <----------------------------------------
-
--- https://microsoft.github.io/language-server-protocol/specifications/lsp/3.17/specification/#completionItemKind
--- https://code.visualstudio.com/api/references/icons-in-labels
-vim.lsp.protocol.CompletionItemKind = {
-    [1]  = "  (Text) ",
-    [2]  = "  (Method)",
-    [3]  = "  (Function)",
-    [4]  = "  (Constructor)",
-    [5]  = "  (Field)",
-    [6]  = "  (Variable)",
-    [7]  = "  (Class)",
-    [8]  = "  (Interface)",
-    [9]  = "  (Module)",
-    [10] = "  (Property)",
-    [11] = "  (Unit)",
-    [12] = "  (Value)",
-    [13] = "  (Enum)",
-    [14] = "  (Keyword)",
-    [15] = "  (Snippet)",
-    [16] = "  (Color)",
-    [17] = "  (File)",
-    [18] = "  (Reference)",
-    [19] = "  (Folder)",
-    [20] = "  (EnumMember)",
-    [21] = "  (Constant)",
-    [22] = "  (Struct)",
-    [23] = "  (Event)",
-    [24] = "  (Operator)",
-    [25] = "  (TypeParameter)",
-}
--- NOTE: using `exrc` to auto enable other configured lsps
--- `shellcheck` is more useful than lsp for shell
+-- disable lsp-semantic-highlight, treesitter is good enough
+vim.lsp.semantic_tokens.enable(false)
+-- `shellcheck` is more useful than lsp for shell script
 vim.lsp.enable({ "lua" })
 
 -----------------------------> dir <------------------------------------------

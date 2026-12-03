@@ -1,5 +1,4 @@
 local _M = {}
-local o = vim.opt
 local vf = vim.fn
 local api = vim.api
 local fmt = string.format
@@ -96,13 +95,6 @@ _M.sudo_write = function()
         vim.cmd("silent! edit!")
     end
     vf.delete(tempfile)
-end
-
-_M.set_indentation = function(is_space, width)
-    o.expandtab = is_space  -- When expandtab is on, how many space a tab should represent
-    o.shiftwidth = width  -- set the indent width
-    o.tabstop = width  -- A single <tab> character '\t' should take how many normal character length
-    o.softtabstop = width  -- When on, a <tab> press in the begin of the line is base on `shiftwidth`, not `tabstop` or `softtabstop`
 end
 
 _M.ts_enable = function(lang, regexp_syntax)
@@ -264,7 +256,8 @@ _M.surround_dc = function(src, dst)
     local delete = dst == nil
     local del_ctrl, ins_ctrl, put_ctrl, move_ctrl  = "2i", "i", "P", ""
     local pat, cline, lpunct, rpunct
-    local reg_old_val, cb_old_val
+    local cpos, m_spos, m_epos
+    local reg_old_val, cb_old_val, m_old_spos, m_old_epos
 
     if not delete then
         lpunct, rpunct = surround_lhs[dst], surround_rhs[dst]
@@ -276,15 +269,15 @@ _M.surround_dc = function(src, dst)
         return
     end
 
-    local cpos = vim.api.nvim_win_get_cursor(0)
-    local m_p_spos = vim.api.nvim_buf_get_mark(0, "<")
-    local m_p_epos = vim.api.nvim_buf_get_mark(0, ">")
+    cpos = vim.api.nvim_win_get_cursor(0)
+    m_old_spos = vim.api.nvim_buf_get_mark(0, "<")
+    m_old_epos = vim.api.nvim_buf_get_mark(0, ">")
     vim.cmd(fmt([[keepjumps normal! vi%s]], src))
-    local m_spos = vim.api.nvim_buf_get_mark(0, "<")
-    local m_epos = vim.api.nvim_buf_get_mark(0, ">")
+    m_spos = vim.api.nvim_buf_get_mark(0, "<")
+    m_epos = vim.api.nvim_buf_get_mark(0, ">")
 
     -- surround: Only support single line operation
-    if m_spos[1] ~= m_epos[1] then goto recover end
+    if m_spos[1] ~= m_epos[1] then goto recover1 end
 
     cline = vim.api.nvim_get_current_line()
     if #cline == m_epos[2] + 2 then
@@ -296,6 +289,8 @@ _M.surround_dc = function(src, dst)
 
     cb_old_val = vim.api.nvim_get_option_value("clipboard", { scope = "global" })
     vim.api.nvim_set_option_value("clipboard", "", { scope = "global" })
+    reg_old_val = vim.fn.getreg('"')
+    vim.fn.setreg('"', "")
 
     src = src == "b" and "(" or src
     src = src == "B" and "{" or src
@@ -306,10 +301,8 @@ _M.surround_dc = function(src, dst)
         end
     end
 
-    reg_old_val = vim.fn.getreg('"')
-    vim.fn.setreg('"', "")
     vim.cmd([[keepjumps normal! di]] .. src)
-    if #vim.fn.getreg('"') == 0 then goto recover end
+    if #vim.fn.getreg('"') == 0 then goto recover2 end
 
     cpos = vim.api.nvim_win_get_cursor(0)
     if not delete then
@@ -320,35 +313,29 @@ _M.surround_dc = function(src, dst)
     end
     vim.cmd([[keepjumps normal! ]] .. pat)
 
-    ::recover::
+    ::recover2::
     vim.fn.setreg('"', reg_old_val)
     vim.api.nvim_set_option_value("clipboard", cb_old_val, { scope = "global" })
+    ::recover1::
     vim.api.nvim_win_set_cursor(0, cpos)
-    vim.api.nvim_buf_set_mark(0, "<", m_p_spos[1], m_p_spos[2], {})
-    vim.api.nvim_buf_set_mark(0, ">", m_p_epos[1], m_p_epos[2], {})
+    vim.api.nvim_buf_set_mark(0, "<", m_old_spos[1], m_old_spos[2], {})
+    vim.api.nvim_buf_set_mark(0, ">", m_old_epos[1], m_old_epos[2], {})
 end
 
 _M.lsp_on_attach = function(client, bufnr)
     -- NOTE: `h lsp-default`
     -- NOTE: `h diagnostic-defaults`
     -- `vim.diagnostic.setloclist` or `vim.diagnostic.setqflist`
-    local opts = { silent = true, buffer = bufnr }
-
     vim.keymap.set("n", "K", function()
         vim.lsp.buf.hover({ border = "rounded" })
-    end, opts)
+    end, { silent = true, buffer = bufnr })
+
     vim.keymap.set("i", "<C-k>", function()
         vim.lsp.buf.signature_help({ border = "rounded" })
-    end, opts)
+    end, { silent = true, buffer = bufnr })
 
     if client.server_capabilities.completionProvider then
         vim.lsp.completion.enable(true, client.id, bufnr, { autotrigger = false })
-    end
-
-    -- NOTE: `:h lsp-semantic-highlight`
-    if client.server_capabilities.semanticTokensProvider then
-        -- Disable lsp highlight, treesitter is enough
-        vim.lsp.semantic_tokens.enable(false, { bufnr = bufnr, client_id = client.id })
     end
 end
 
