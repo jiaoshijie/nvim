@@ -1,5 +1,2 @@
-local ol = vim.opt_local
-
-ol.commentstring = "# %s"
-
-ol.shiftwidth = 2
+vim.bo.commentstring = "# %s"
+vim.bo.shiftwidth = 2

@@ -7,17 +7,10 @@ end
 local kit = require("kit")
 local fmt = string.format
 
-local general_output_hook = function(_, _, lines)
-    return vim.tbl_map(function(line)
-        -- strip common ansi escape codes
-        return line:gsub('\27%[[0-9;]-[mK]', '')
-    end, lines)
-end
-
 vim.api.nvim_create_user_command("Ls", compile.ls, { nargs = 0 })
 
 local C_lcfg = {
-    on_output_hook_fn = general_output_hook,
+    on_output_hook_fn = kit.strip_common_ansi_escape_code,
 }
 
 vim.api.nvim_create_user_command("C", function(args)
@@ -28,25 +21,21 @@ end, { nargs = "+", complete = "shellcmdline", bang = true })
 local Cb_lcfg = {
     background = true,
     close_stdin = true,
-    on_output_hook_fn = general_output_hook,
+    on_output_hook_fn = kit.strip_common_ansi_escape_code,
     on_job_finished_hook_fn = function(ret_code)
         local constants = require("compile.constants")
         if ret_code == 0 then
-            kit.echo_info_msg_no_hist("[compile]: background job finished.")
-            if vim.bo.filetype == "directory" then
-                vim.api.nvim_feedkeys(kit.v.dir_reload_keys, "m", false)
-            end
+            kit.echo_info_msg_no_hist("[compile]: bg job finished.")
         else
-            kit.echo_info_msg(fmt("[compile]: background job %s.",
+            kit.echo_info_msg(fmt("[compile]: bg job failed %s.",
                 constants.get_err_msg(ret_code)))
         end
     end,
 }
 
 vim.api.nvim_create_user_command("Cb", function(args)
-    Cb_lcfg.debug = args.bang
     compile.compile(args.args, nil, Cb_lcfg)
-end, { nargs = "+", complete = "shellcmdline", bang = true })
+end, { nargs = "+", complete = "shellcmdline" })
 
 local Cnorm_lcfg = {}
 

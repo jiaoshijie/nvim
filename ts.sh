@@ -42,6 +42,5 @@ ts 'tree-sitter-bash' 'https://github.com/tree-sitter/tree-sitter-bash.git' 'bas
 ts 'tree-sitter-json' 'https://github.com/tree-sitter/tree-sitter-json.git' 'json'
 
 ts 'tree-sitter-luadoc' 'https://github.com/tree-sitter-grammars/tree-sitter-luadoc.git' 'luadoc'
-ts 'tree-sitter-diff' 'https://github.com/tree-sitter-grammars/tree-sitter-diff.git' 'diff'
 
 ts 'tree-sitter-comment' 'https://github.com/stsewd/tree-sitter-comment.git' 'comment'

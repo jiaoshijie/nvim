@@ -42,7 +42,6 @@ my_plugin() {
 # -----------------------------------------------------------------------------
 
 ext_plugin "tpope/vim-fugitive"
-ext_plugin "godlygeek/tabular"
 ext_plugin "nvim-treesitter/nvim-treesitter"
 
 my_plugin "undotree"

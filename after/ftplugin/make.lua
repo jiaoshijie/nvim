@@ -1,3 +1,1 @@
-local ol = vim.opt_local
-
-ol.commentstring = "# %s"
+vim.bo.commentstring = "# %s"

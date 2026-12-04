@@ -65,7 +65,7 @@ local c = {
     cursor_line_bg = "#3c3836"
 }
 
-----------------------------> h syntax:5151 <---------------------------------
+----------------------------> h syntax:5354 <---------------------------------
 hl("ColorColumn", { link = "CursorLine" })
 hl("Conceal", { fg = c.gray })
 -- [[ cursor ]]
@@ -81,10 +81,15 @@ hl("DiffAdd", { fg = c.green, bg = c.bg, reverse = true })
 hl("DiffChange", { fg = c.aqua, bg = c.bg, reverse = true })
 hl("DiffDelete", { fg = c.red, bg = c.bg, reverse = true })
 hl("DiffText", { fg = c.yellow, bg = c.bg, reverse = true })
+hl("DiffTextAdd", { link = "DiffText" })
 hl("EndOfBuffer", { link = "NonText" })
 -- [[ terminal Cursor ]]
 hl("TermCursor", { link = "Cursor" })
+hl("OkMsg", { fg = c.green })
+hl("WarningMsg", { fg = c.yellow })
 hl("ErrorMsg", { fg = c.red, bold = true })
+hl("StderrMsg", { fg = c.red, bold = true })
+hl("StdoutMsg", { fg = c.fg })
 hl("WinSeparator", { fg = c.gray })
 hl("Folded", { fg = c.gray, bg = c.gray_bg, italic = true })
 hl("FoldColumn", { fg = c.gray, bg = c.gray_bg })
@@ -98,6 +103,8 @@ hl("CursorLineNr", { fg = c.yellow, bg = c.cursor_line_bg, bold = true })
 hl("CursorLineFold", { link = "FoldColumn" })
 hl("CursorLineSign", { link = "SignColumn" })
 hl("MatchParen", { fg = c.cursor_bg, bg = c.gray_bg, bold = true })  -- matched () {} []
+hl("MCursor", { link = "Cursor" })
+hl("MCursorVisual", { link = "Visual" })
 hl("ModeMsg", { fg = c.yellow })
 hl("MsgArea", { fg = c.fg })
 hl("MsgSeparator", { link = "StatusLine" })
@@ -106,6 +113,8 @@ hl("NonText", { fg = c.gray_bg })
 hl("Normal", { fg = c.fg, bg = c.bg })
 hl("NormalFloat", { link = "Normal" })
 hl("FloatBorder", { fg = c.gray })
+hl("FloatShadow", { bg = c.gray_bg })  -- who the fuck use this
+hl("FloatShadowThrough", { bg = c.gray_bg })    -- who the fuck use this
 hl("FloatTitle", { fg = c.green })
 hl("FloatFooter", { fg = c.green })
 hl("NormalNC", { link = "Normal" })
@@ -119,11 +128,18 @@ hl("PmenuSbar", { bg = c.gray_bg })
 hl("PmenuThumb", { bg = c.gray })
 hl("PmenuMatch", { fg = c.fg, bold = true })
 hl("PmenuMatchSel", { link = "PmenuMatch" })
+hl("PmenuBorder", { link = "FloatBorder" })
+hl("PmenuShadow", { link = "FloatShadow" })
+hl("PmenuShadowThrough", { link = "FloatShadowThrough" })
 hl("ComplMatchIns", { fg = c.fg })
+hl("PreInsert", { fg = c.gray })
+hl("ComplHint", { link = "NonText" })
+hl("ComplHintMore", { link = "ModeMsg" })
 hl("Question", { fg = c.orange })
 hl("QuickFixLine", { link = "Search" })
 hl("Search", { fg = c.bg, bg = c.yellow })
-hl("SnippetTabstop", { reverse = true })
+hl("SnippetTabstop", { reverse = true })  -- I actually don't use snippet
+hl("SnippetTabstopActive", { reverse = true })
 hl("SpecialKey", { fg = c.gray_bg })
 -- [[ Spelling ]]
 hl("SpellBad", { fg = c.bg, bg = c.red })
@@ -135,6 +151,7 @@ hl("StatusLine", { bg = c.statusline })
 hl("StatusLineNC", { bg = c.statuslineNC })
 hl("StatusLineTerm", { link = "StatusLine" })
 hl("StatusLineTermNC", { link = "StatusLineNC" })
+hl("StatusLineRemote", { link = "StatusLine" })  -- NOTE: keep it this for now, maybe change it later
 hl("TabLine", { fg = c.gray, bg = c.fg })
 hl("TabLineFill", { link = "TabLine" })
 hl("TabLineSel", { fg = c.yellow, bg = c.gray_bg })
@@ -152,13 +169,14 @@ hl("WinBarNC", { link = "StatusLineNC" })
 -- h("Scrollbar", {})
 -- h("Tooltip", {})
 
------------------------------> h syntax:198 <---------------------------------
+-----------------------------> h syntax:201 <---------------------------------
 hl("Comment", { fg = c.gray, italic = true })
 hl("Constant", { fg = c.purple })
 hl("String", { fg = c.green })
 hl("Character", { fg = c.purple })
 hl("Number", { fg = c.purple })
 hl("Boolean", { fg = c.purple })
+hl("Regexp", { fg = c.green })
 hl("Float", { fg = c.purple })
 hl("Identifier", { fg = c.blue })
 hl("Function", { fg = c.fg })
@@ -185,6 +203,10 @@ hl("Delimiter", { fg = c.gray })
 hl("SpecialComment", { fg = c.orange })
 hl("Debug", { fg = c.fg })
 hl("Underlined", { fg = c.blue, underline = true })
+hl("Bold", { bold = true })
+hl("Italic", { italic = true })
+hl("BoldItalic", { bold = true, italic = true })
+hl("Dimmed", { dim = true })
 hl("Ignore", { link = "Conceal" })
 hl("Error", { fg = c.red, bg = c.bg, reverse = true, bold = true })
 hl("Todo", { fg = c.yellow, bg = c.bg, reverse = true, bold = true })
@@ -193,18 +215,6 @@ hl("Changed", { fg = c.yellow })
 hl("Removed", { fg = c.red })
 
 -----------------------------> FileType Specific <----------------------------
--- [[ Netrw ]]
-hl("netrwDir", { fg = c.aqua })
-hl("netrwClassify", { fg = c.aqua })
-hl("netrwLink", { fg = c.gray })
-hl("netrwSymLink", { fg = c.blue, underline = true, italic = true })
-hl("netrwExe", { fg = c.yellow })
-hl("netrwComment", { fg = c.gray })
-hl("netrwList", { fg = c.blue })
-hl("netrwHelpCmd", { fg = c.aqua })
-hl("netrwCmdSep", { fg = c.gray_fg })
-hl("netrwVersion", { fg = c.green })
-
 -- [[ diff file *.diff ]]
 hl("diffAdded", { fg = c.green })
 hl("diffRemoved", { fg = c.red })
@@ -253,10 +263,13 @@ hl("markdownLinkDelimiter", { fg = c.gray })  -- (url)
 hl("markdownLinkTextDelimiter", { fg = c.gray_fg })  -- ![link text]
 
 -- [[directory]]
-hl("directoryDirectory", { fg = "#8ec07c" })
+hl("directoryDirectory", { fg = c.aqua })
+hl("directoryExe", { fg = c.yellow })
+hl("directorySymLink", { fg = c.blue, italic = true, underline = true })
+hl("directorySymLinkBroken", { fg = c.red, italic = true, strikethrough = true })
 
 -------------------------------> diagnostic <---------------------------------
--- `h diagnostic.txt:237`
+-- `h diagnostic.txt:240` `h diagnostic-highlights`
 hl("DiagnosticError", { fg = c.red })
 hl("DiagnosticWarn", { fg = c.yellow })
 hl("DiagnosticInfo", { fg = c.green })
@@ -291,7 +304,7 @@ hl("DiagnosticDeprecated", { fg = c.fg, strikethrough = true })
 hl("DiagnosticUnnecessary", { sp = c.gray, undercurl = true })
 
 ----------------------------------> lsp <-------------------------------------
--- `h lsp.txt:440`
+-- `h lsp.txt:604` `h lsp-highlight`
 hl("LspReferenceText", { bg = c.gray })
 hl("LspReferenceRead", { link = "LspReferenceText" })
 hl("LspReferenceWrite", { link = "LspReferenceText" })
@@ -301,7 +314,7 @@ hl("LspCodeLens", { link = "NonText" })
 hl("LspCodeLensSeparator", { link = "NonText" })
 hl("LspSignatureActiveParameter", { fg = c.yellow, bg = c.gray_bg })
 
--- `h lsp.txt:524`
+-- `h lsp.txt:648` `h lsp-semantic-highlight`
 -- NOTE: Using neovim's default highlight link mapping
 -- hl("@lsp.type.class", {})
 -- hl("@lsp.type.comment", {})
