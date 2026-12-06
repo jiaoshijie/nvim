@@ -8,7 +8,7 @@ TEMP_PLUGIN_DIR="$HOME/.config/nvim/pack/tmp/opt"
 NVIM_CMD="${JSJ_NEOVIM_BIN:-nvim}"
 NVIM_FLAGS="--headless --clean -u NONE"
 
-[[ -x "$NVIM_CMD" ]] || { echo "ERROR: nvim binary not found" && exit 1 ;}
+type "$NVIM_CMD" >/dev/null 2>&1 || { echo "ERROR: nvim binary not found" && exit 1 ;}
 
 mkdir -p "$MY_PLUGIN_DIR"
 mkdir -p "$EXT_PLUGIN_DIR"

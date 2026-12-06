@@ -16,7 +16,7 @@ local split_by_pipe = function(line)
     local fields = { line:sub(1, first_e) }
     local idx = first_e + 1
 
-    while idx < #line do
+    while idx <= #line do
         local s = string.find(line, "|", idx, true)
         if s == nil then break end
 

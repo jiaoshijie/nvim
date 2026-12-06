@@ -40,22 +40,17 @@ local surround_dc = function(delete)
     if not surround_lhs[src] or (not delete and not lpunct) then return end
 
     cpos = vim.api.nvim_win_get_cursor(0)
-    m_old_spos = vim.api.nvim_buf_get_mark(0, "<")
-    m_old_epos = vim.api.nvim_buf_get_mark(0, ">")
-    vim.cmd(fmt([[keepjumps normal! va%s]], src))
-    vim.api.nvim_win_set_cursor(0, cpos)
-    m_spos = vim.api.nvim_buf_get_mark(0, "<")
-    m_epos = vim.api.nvim_buf_get_mark(0, ">")
+    if not src:match("[\"'`]") then
+        m_old_spos = vim.api.nvim_buf_get_mark(0, "<")
+        m_old_epos = vim.api.nvim_buf_get_mark(0, ">")
+        vim.cmd(fmt([[keepjumps normal! va%s]], src))
+        vim.api.nvim_win_set_cursor(0, cpos)
+        m_spos = vim.api.nvim_buf_get_mark(0, "<")
+        m_epos = vim.api.nvim_buf_get_mark(0, ">")
+        -- surround: Only support single line operation
+        if m_spos[1] ~= m_epos[1] or cpos[1] ~= m_spos[1] then goto recover1 end
 
-    -- surround: Only support single line operation
-    if m_spos[1] ~= m_epos[1] or cpos[1] ~= m_spos[1] then goto recover1 end
-
-    cline = vim.api.nvim_get_current_line()
-    if #cline == m_epos[2] + 1 then
-        ins_ctrl = "a"
-        if delete then
-            put_ctrl = "p"
-        end
+        del_ctrl = "a"
     end
 
     cb_old_val = vim.api.nvim_get_option_value("clipboard", { scope = "global" })
@@ -63,19 +58,22 @@ local surround_dc = function(delete)
     reg_old_val = vim.fn.getreginfo('"')
     vim.fn.setreg('"', "")
 
-    src = src == "b" and "(" or src
-    src = src == "B" and "{" or src
-    if not src:match("[\"'`]") then
-        del_ctrl = "a"
-        if not delete and #lpunct > 1 then
-            move_ctrl = "h"
-        end
-    end
-
     vim.cmd([[keepjumps normal! di]] .. src)
     if #vim.fn.getreg('"') == 0 then goto recover2 end
 
     cpos = vim.api.nvim_win_get_cursor(0)
+    cline = vim.api.nvim_get_current_line()
+    if #cline == cpos[2] + 1 then
+        ins_ctrl = "a"
+        if delete then
+            put_ctrl = "p"
+        end
+    end
+
+    if not delete and #lpunct > 1 then
+        move_ctrl = "h"
+    end
+
     if not delete then
         pat = fmt([["_d%s%s%s%s%s%s%s]],
             del_ctrl, src, ins_ctrl, lpunct, rpunct, move_ctrl, put_ctrl)
@@ -89,8 +87,10 @@ local surround_dc = function(delete)
     vim.api.nvim_set_option_value("clipboard", cb_old_val, { scope = "global" })
     ::recover1::
     vim.api.nvim_win_set_cursor(0, cpos)
-    vim.api.nvim_buf_set_mark(0, "<", m_old_spos[1], m_old_spos[2], {})
-    vim.api.nvim_buf_set_mark(0, ">", m_old_epos[1], m_old_epos[2], {})
+    if m_old_spos and m_old_epos then
+        pcall(vim.api.nvim_buf_set_mark, 0, "<", m_old_spos[1], m_old_spos[2], {})
+        pcall(vim.api.nvim_buf_set_mark, 0, ">", m_old_epos[1], m_old_epos[2], {})
+    end
 end
 
 vim.keymap.set("n", "cs", function() surround_dc(false) end, { silent = true })

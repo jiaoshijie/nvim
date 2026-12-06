@@ -151,12 +151,12 @@ _M.align = function(slnum, elnum, force, spec)
     end
 
     local fields_arr
-    if type(spec.delimiter) == "string" then
+    if type(spec.split_delim_fn) == "function" then
+        fields_arr = vim.tbl_map(spec.split_delim_fn, lines)
+    else  -- type(spec.delimiter) == "string"
         fields_arr = vim.tbl_map(function(line)
             return split_literally(line, spec.delimiter)
         end, lines)
-    else  -- type(spec.split_delim_fn) == "function"
-        fields_arr = vim.tbl_map(spec.split_delim_fn, lines)
     end
 
     local first_fields = {}
