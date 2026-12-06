@@ -152,7 +152,7 @@ local gtags_cmd = function(args)
     elseif arg == "g" then
         feat = feats.grep_symbols
     else
-        print("WARNING: Invalid arg")
+        kit.echo_info_msg("WARNING: Invalid arg")
         return
     end
 

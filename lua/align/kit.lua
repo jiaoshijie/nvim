@@ -96,7 +96,7 @@ end
 local lcr = function(s, max_len, how, pad, last_one)
     local spaces = max_len - vim.api.nvim_strwidth(s)
     local right, left = 0, 0
-    local rep = string.rep
+
     if how == "r" then
         left = spaces
     elseif how == "c" then
@@ -105,9 +105,11 @@ local lcr = function(s, max_len, how, pad, last_one)
     else  -- how == "l"
         right = spaces
     end
+    right = last_one and 0 or right
+    pad = last_one and 0 or pad
 
-    return fmt("%s%s%s%s", rep(" ", left), s, rep(" ", right),
-        last_one and "" or rep(" ", pad))
+    local rep = string.rep
+    return fmt("%s%s%s%s", rep(" ", left), s, rep(" ", right), rep(" ", pad))
 end
 
 --- @param slnum integer  1-based
@@ -117,6 +119,11 @@ end
 _M.align = function(slnum, elnum, force, spec)
     if not is_valid_range(slnum, elnum) then
         kit.echo_err_msg("Align: Invalid range")
+        return
+    end
+
+    if type(spec) ~= "table" then
+        kit.echo_err_msg("Align: Invalid spec(AlignSpec) type")
         return
     end
 
