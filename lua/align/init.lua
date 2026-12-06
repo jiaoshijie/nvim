@@ -2,6 +2,8 @@ local kit = require("kit")
 local fmt = string.format
 
 local split_by_pipe = function(line)
+    if #line == 0 then return { "" } end
+
     local first_s, first_e = line:find("^%s*|")
     local last_s, _ = line:find("|%s*$")
 
@@ -43,15 +45,21 @@ local lookup_assign_op = {
 }
 
 local split_by_assign_operators = function(line)
+    if #line == 0 then return { "" } end
+
     -- skip the first character because leading = is absolutely not a valid assignment in C
     local s = string.find(line, "=", 2, true)
     if not s then return { line } end
-
-    local pre_chars = line:sub(s - 1, s - 1)
     local off = 0
     local found = false
 
-    if pre_chars == " " or pre_chars == "\t" then  -- don't care other white spaces
+    if s < #line and line:sub(s + 1, s + 1) == "=" then
+        return { line }
+    end
+
+    local pre_chars = line:sub(s - 1, s - 1)
+    -- don't care other white spaces
+    if pre_chars:match("[ \t_%w%)%]]") then
         found = true
     elseif lookup_assign_op[pre_chars] then
         off = 1
@@ -112,6 +120,8 @@ local until_end_double_quote = function(fields, line, idx)
 end
 
 local split_by_comma = function(line)
+    if #line == 0 then return { "" } end
+
     local idx = 1
     local fields = {}
 

@@ -22,6 +22,8 @@ end
 --- @param delim string
 --- @return string[]
 local split_literally = function(line, delim)
+    if #line == 0 then return { "" } end
+
     local fields = {}
     local idx = 1
 

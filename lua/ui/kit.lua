@@ -28,7 +28,8 @@ local f_icon_neovim = function()
 end
 
 local f_mode = function()
-    return is_active() and modes[vim.fn.mode()] or g_inactive
+    if not is_active() then return g_inactive end
+    return modes[vim.fn.mode()] or modes['n']
 end
 
 local f_spell = function()

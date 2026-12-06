@@ -60,7 +60,7 @@ local surround_dc = function(delete)
 
     cb_old_val = vim.api.nvim_get_option_value("clipboard", { scope = "global" })
     vim.api.nvim_set_option_value("clipboard", "", { scope = "global" })
-    reg_old_val = vim.fn.getreg('"')
+    reg_old_val = vim.fn.getreginfo('"')
     vim.fn.setreg('"', "")
 
     src = src == "b" and "(" or src
