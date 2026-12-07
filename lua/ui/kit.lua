@@ -1,17 +1,17 @@
 local fmt = string.format
 
 local modes = {
-    ["n"] = { text = " NORMAL ", hl = "mode_normal" },
-    ["i"] = { text = " INSERT ", hl = "mode_insert" },
-    ["R"] = { text = " REPLACE ", hl = "mode_replace" },
-    ["v"] = { text = " VISUAL ", hl = "mode_visual" },
-    ["V"] = { text = " V-LINE ", hl = "mode_visual" },
-    [""] = { text = " V-BLOCK ", hl = "mode_visual" },
-    ["c"] = { text = " COMMAND ", hl = "mode_command" },
-    ["s"] = { text = " SELECT ", hl = "mode_visual" },
-    ["S"] = { text = " S-LINE ", hl = "mode_visual" },
-    [""] = { text = " S-BLOCK ", hl = "mode_visual" },
-    ["t"] = { text = " TERMINAL ", hl = "mode_command" },
+    ["n"]  = { mcf = " NORMAL[%s%d] ",   text = " NORMAL ",   hl = "mode_normal" },
+    ["i"]  = { mcf = " INSERT[%s%d] ",   text = " INSERT ",   hl = "mode_insert" },
+    ["R"]  = { mcf = " REPLACE[%s%d] ",  text = " REPLACE ",  hl = "mode_replace"},
+    ["v"]  = { mcf = " VISUAL[%s%d] ",   text = " VISUAL ",   hl = "mode_visual" },
+    ["V"]  = { mcf = " V-LINE[%s%d] ",   text = " V-LINE ",   hl = "mode_visual" },
+    [""] = { mcf = " V-BLOCK[%s%d] ",  text = " V-BLOCK ",  hl = "mode_visual" },
+    ["c"]  = { mcf = " COMMAND[%s%d] ",  text = " COMMAND ",  hl = "mode_command"},
+    ["s"]  = { mcf = " SELECT[%s%d] ",   text = " SELECT ",   hl = "mode_visual" },
+    ["S"]  = { mcf = " S-LINE[%s%d] ",   text = " S-LINE ",   hl = "mode_visual" },
+    [""] = { mcf = " S-BLOCK[%s%d] ",  text = " S-BLOCK ",  hl = "mode_visual" },
+    ["t"]  = { mcf = " TERMINAL[%s%d] ", text = " TERMINAL ", hl = "mode_command"},
 }
 
 local g_inactive = { text = "", hl = "inactive" }
@@ -27,9 +27,25 @@ local f_icon_neovim = function()
     return is_active() and { text = "  ", hl = "icon_neovim" } or g_inactive
 end
 
+local multicursor_ns = nil
 local f_mode = function()
     if not is_active() then return g_inactive end
-    return modes[vim.fn.mode()] or modes['n']
+
+    if not multicursor_ns then
+        multicursor_ns = vim.api.nvim_create_namespace('nvim.multicursor')
+    end
+
+    local mc_count = #vim.api.nvim_buf_get_extmarks(1, 1, 0, -1,
+        { details = false, hl_name = false, overlap = false })
+
+    local mode = modes[vim.fn.mode()] or modes['n']
+
+    if mc_count > 0 then
+        local follow = vim.bo.follow and "=" or ""
+        return { text = fmt(mode.mcf, follow, mc_count), hl = mode.hl }
+    else
+        return mode
+    end
 end
 
 local f_spell = function()

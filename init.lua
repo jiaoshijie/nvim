@@ -30,6 +30,7 @@ set.path = ".,,**"
 set.wildignore = "*.o,*.a,*.so,tags,GPATH,GRTAGS,GTAGS"
 set.ignorecase = true
 set.smartcase = true
+set.follow = true
 set_t.diffopt:append('algorithm:histogram')
 set_t.sessionoptions:append('localoptions')
 set_t.shortmess:append("c")
