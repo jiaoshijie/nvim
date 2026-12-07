@@ -1,10 +1,6 @@
 local fmt = string.format
 local esc = vim.keycode("<Esc>")
 
--- NOTE: It's a very simple implementation of cs/ds.
--- It doesn't contain any fancy feature even escape feature is not supported.
--- So "ab\"cd" will not work properly.
-
 local surround_pairs = {
     ['"'] = { '"', '"' }, ["'"] = { "'", "'" }, ["`"] = { "`", "`" },
     ["["] = { "[", "]" }, ["]"] = { "[", "]" },
@@ -12,15 +8,13 @@ local surround_pairs = {
     ["("] = { "(", ")" }, [")"] = { "(", ")" }, ["b"] = { "(", ")" },
     ["<"] = { "<", ">" }, [">"] = { "<", ">" },
 }
-
-local find_char_loc = function(line, start, dir, fchar, pchar)
-    local idx = start
+local find_bracket_loc = function(line, idx, dir, tchar, pchar)
     local count = 0
     local found = false
 
     while idx >= 1 and idx <= #line do
         local ch = line:sub(idx, idx)
-        if ch == fchar then
+        if ch == tchar then
             if count == 0 then
                 found = true
                 break
@@ -39,28 +33,76 @@ local find_char_loc = function(line, start, dir, fchar, pchar)
     return found, idx
 end
 
-local find_quote_loc = function(line, start, dir, fchar)
-    local idx = start
-    local count = 0
-    local loc = 0
+local find_bracket_pair = function(line, c_col, schar)
+    local lchar, rchar = surround_pairs[schar][1], surround_pairs[schar][2]
+    local cchar = line:sub(c_col, c_col)
+    local found, s_col, e_col
 
-    while idx >= 1 and idx <= #line do
-        local ch = line:sub(idx, idx)
-        if ch == fchar then
-            if count == 0 then loc = idx end
-            count = count + 1
+    if cchar == lchar then
+        s_col = c_col
+        found, e_col = find_bracket_loc(line, s_col + 1, 1, rchar, lchar)
+    elseif cchar == rchar then
+        e_col = c_col
+        found, s_col = find_bracket_loc(line, e_col - 1, -1, lchar, rchar)
+    else
+        found, s_col = find_bracket_loc(line, c_col - 1, -1, lchar, rchar)
+        if not found then
+            found, s_col = find_bracket_loc(line, c_col + 1, 1, lchar, rchar)
         end
-
-        idx = idx + dir
+        if found then
+            found, e_col = find_bracket_loc(line, s_col + 1, 1, rchar, lchar)
+        end
     end
 
-    return count % 2 == 1, loc
+    return found, s_col, e_col
+end
+
+local find_quote_pair = function(line, c_col, qchar)
+    local count, idx = 0, 1
+    local qe = vim.bo.quoteescape
+    local found, s_col, e_col
+
+    while idx <= #line do
+        local ch = line:sub(idx, idx)
+        if count % 2 == 1 and string.find(qe, ch, 1, true) then
+            idx = idx + 1
+            goto skip
+        elseif ch ~= qchar then
+            goto skip
+        end
+
+        if idx < c_col then
+            s_col = idx
+        elseif idx > c_col then
+            if not s_col then
+                s_col = idx
+            else
+                e_col = idx
+                found = true
+                break
+            end
+        else  -- idx == c_col
+            if count % 2 == 0 then
+                s_col = idx
+            else
+                e_col = idx
+                found = true
+                break
+            end
+        end
+
+        count = count + 1
+
+        ::skip::
+        idx = idx + 1
+    end
+
+    return found, s_col, e_col
 end
 
 -- delete and change
 local surround_dc = function(delete)
     local ok, src, dst
-    local pad = ""
 
     ok, src = pcall(vim.fn.getcharstr)
     if not ok or src == esc then return end
@@ -71,14 +113,9 @@ local surround_dc = function(delete)
     end
 
     -- surround: Invalid src or dst symbol
-    if not surround_pairs[src] then return end
-    if not delete then
-        if not surround_pairs[dst] then return end
-        if dst:match("[%)%>%}%]]") then
-            pad = " "
-        end
-
-        if surround_pairs[src][1] == surround_pairs[dst][1] and pad == "" then return end
+    if not surround_pairs[src]
+        or (not delete and not surround_pairs[dst]) then
+        return
     end
 
     local cpos = vim.api.nvim_win_get_cursor(0)
@@ -86,53 +123,27 @@ local surround_dc = function(delete)
     -- line is too short or too long.
     if #cline <= 2 or #cline > 4096 then return end
 
-    local srcl, srcr = surround_pairs[src][1], surround_pairs[src][2]
-    local spos, epos, found
-    local is_quotes = srcl:match("[\"'`]")
-    local c_col = cpos[2] + 1   -- convert to 1-based index
-    local cchar = cline:sub(c_col, c_col)
-
-    if cchar == srcl and not is_quotes then
-        spos = c_col
-        found, epos = find_char_loc(cline, spos + 1, 1, srcr, srcl)
-        if not found then return end
-    elseif cchar == srcr and not is_quotes then
-        epos = c_col
-        found, spos = find_char_loc(cline, epos - 1, -1, srcl, srcr)
-        if not found then return end
-    elseif is_quotes and cchar == srcr then
-        -- 1. first backward search
-        epos = c_col
-        found, spos = find_quote_loc(cline, epos - 1, -1, srcl)
-        if not found then
-            -- 2. forward search
-            spos = c_col
-            found, epos = find_quote_loc(cline, spos + 1, 1, srcr)
-            if not found then return end
-        end
+    local c_col = cpos[2] + 1
+    local found, s_col, e_col
+    if src:match("[\"'`]") then
+        found, s_col, e_col = find_quote_pair(cline, c_col, src)
     else
-        found, spos = find_char_loc(cline, c_col - 1, -1, srcl, not is_quotes and srcr)
-        if not found then
-            found, spos = find_char_loc(cline, c_col + 1, 1, srcl, not is_quotes and srcr)
-            if not found then return end
+        found, s_col, e_col = find_bracket_pair(cline, c_col, src)
+    end
+    if not found then return end
+
+    local text = cline:sub(s_col + 1, e_col - 1)
+    if not delete then
+        local lch, rch, pad = surround_pairs[dst][1], surround_pairs[dst][2], ""
+        if dst:match("[%)%>%}%]]") and cline:sub(s_col + 1, s_col + 1) ~= " "
+            and cline:sub(e_col - 1, e_col - 1) ~= " " then
+            pad = " "
         end
-        found, epos = find_char_loc(cline, spos + 1, 1, srcr, not is_quotes and srcl)
-        if not found then return end
+        text = fmt("%s%s%s%s%s", lch, pad, text, pad, rch)
     end
 
-    local text
-    if delete then
-        text = cline:sub(spos + 1, epos - 1)
-    else
-        local dstl, dstr = surround_pairs[dst][1], surround_pairs[dst][2]
-        if cline:sub(spos + 1, spos + 1) == " " or cline:sub(epos - 1, epos - 1) == " " then
-            pad = ""
-        end
-        text = fmt("%s%s%s%s%s", dstl, pad, cline:sub(spos + 1, epos - 1), pad, dstr)
-    end
-
-    vim.api.nvim_buf_set_text(0, cpos[1] - 1, spos - 1, cpos[1] - 1, epos, { text })
-    vim.api.nvim_win_set_cursor(0, { cpos[1], spos - 1 })
+    vim.api.nvim_buf_set_text(0, cpos[1] - 1, s_col - 1, cpos[1] - 1, e_col, { text })
+    vim.api.nvim_win_set_cursor(0, { cpos[1], s_col - 1 })
 end
 
 vim.keymap.set("n", "cs", function() surround_dc(false) end, { silent = true })
