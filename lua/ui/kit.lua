@@ -67,7 +67,7 @@ local f_file_pos = function()
 end
 
 local f_file_stat = function()
-    local wfb = vim.wo.winfixbuf and "[WFB]" or ""
+    local wfb = vim.wo[vim.g.statusline_winid].winfixbuf and "[WFB]" or ""
     return {
         hl = "file_stat",
         text = "%m%h%r" .. wfb,
@@ -111,7 +111,6 @@ local statusline = {
     f_file_format, f_file_pos,
 }
 
--- TODO: multicursor state. Does multicursor work globally, or per window, or per buffer?
 local winbar = {
     "%<",
     f_file_name, f_file_stat,
