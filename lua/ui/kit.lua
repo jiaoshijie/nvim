@@ -63,7 +63,8 @@ end
 
 local f_file_pos = function()
     if not is_active() then return { text = " %v:%l/%L ", hl = "inactive" } end
-    return { text = " %p%% ≡ %v:%l/%L ", hl = modes[vim.fn.mode()].hl }
+    local mode = modes[vim.fn.mode()] or modes['n']
+    return { text = " %p%% ≡ %v:%l/%L ", hl = mode.hl }
 end
 
 local f_file_stat = function()
