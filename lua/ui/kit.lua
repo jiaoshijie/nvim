@@ -35,7 +35,7 @@ local f_mode = function()
         multicursor_ns = vim.api.nvim_create_namespace('nvim.multicursor')
     end
 
-    local mc_count = #vim.api.nvim_buf_get_extmarks(1, 1, 0, -1,
+    local mc_count = #vim.api.nvim_buf_get_extmarks(0, multicursor_ns, 0, -1,
         { details = false, hl_name = false, overlap = false })
 
     local mode = modes[vim.fn.mode()] or modes['n']

@@ -66,6 +66,7 @@ keymap("n", "S", "<Nop>")
 keymap("n", "C", "<Nop>")
 keymap("n", "<C-f>", "<Nop>")  -- only use <C-u>
 keymap("n", "<C-b>", "<Nop>")  -- only use <C-d>
+keymap("n", "-", "<Plug>(nvim-dir-up)", keymap_opts)
 keymap({"n", "v"}, "<Space>", "<NOP>", keymap_opts)
 keymap("v", "J", ":m '>+1<cr>gv=gv", keymap_opts)
 keymap("v", "K", ":m '<-2<cr>gv=gv", keymap_opts)
@@ -90,7 +91,6 @@ command("Yr", function() kit.copy_file_path_lnum(nil) end, { nargs = 0 })
 command("Yp", function() kit.copy_file_path_lnum("p") end, { nargs = 0 })
 command("Df", function() kit.copy_file_path_lnum("t", true) end, { nargs = 0 })
 command("Dr", function() kit.copy_file_path_lnum(nil, true) end, { nargs = 0 })
-command("E", [[e %:h]], { nargs = 0 })
 command("Todo", function()
     if vim.fn.filereadable(vim.fn.expand("~/media/GDrive/todo.md")) == 1 then
         vim.cmd(":edit ~/media/GDrive/todo.md")
