@@ -75,10 +75,10 @@ keymap("t", "<Esc>", [[<C-\><C-n>]], keymap_opts)
 keymap("n", "<leader>qq", function() kit.toggle_qf_list("quickfix", "c") end, keymap_opts)
 keymap("n", "<leader>ql", function() kit.toggle_qf_list("loclist", "l") end, keymap_opts)
 keymap("n", "<leader>fc", function() -- clean trailing spaces and lines
-    local l, c = vim.fn.line("."), vim.fn.col(".")
+    local cpos = vim.api.nvim_win_get_cursor(0)
     vim.cmd([[%s/\s\+$//ge]])
     vim.cmd([[%s/\(\n\)\+\%$//ge]])
-    vim.fn.cursor({ l, c })
+    pcall(vim.api.nvim_win_set_cursor, 0, cpos)
     vim.cmd.nohlsearch()
 end, keymap_opts)
 
