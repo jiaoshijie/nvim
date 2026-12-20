@@ -19,14 +19,6 @@ local is_active = function()
     return vim.g.statusline_winid == vim.fn.win_getid()
 end
 
-local f_icon_block = function()
-    return is_active() and { text = "█", hl = "icon_block" } or g_inactive
-end
-
-local f_icon_neovim = function()
-    return is_active() and { text = "  ", hl = "icon_neovim" } or g_inactive
-end
-
 local multicursor_ns = nil
 local f_mode = function()
     if not is_active() then return g_inactive end
@@ -57,14 +49,14 @@ local f_spell = function()
 end
 
 local f_file_name = function()
-    if is_active() then return { text = "▊ %f ", hl = "file_name" } end
+    if is_active() then return { text = "▌%f ", hl = "file_name" } end
     return { text = " %F ", hl = "inactive" }
 end
 
 local f_file_pos = function()
     if not is_active() then return { text = " %v:%l/%L ", hl = "inactive" } end
     local mode = modes[vim.fn.mode()] or modes['n']
-    return { text = " %p%% ≡ %v:%l/%L ", hl = mode.hl }
+    return { text = " %p%% %v:%l/%L ", hl = mode.hl }
 end
 
 local f_file_stat = function()
@@ -88,7 +80,7 @@ local f_git_branch = function()
     if not is_active() or vim.g.loaded_fugitive ~= 1 then return g_inactive end
     local branch = vim.fn['FugitiveStatusline']()
     return {
-        text = #branch > 0 and fmt("  %s ", branch:sub(6, -3)) or "",
+        text = #branch > 0 and fmt(" %s ", branch) or "",
         hl = "git_branch",
     }
 end
@@ -107,7 +99,7 @@ local f_compile_stat = function()
 end
 
 local statusline = {
-    f_icon_block, f_icon_neovim, f_mode, f_git_branch, f_spell, f_file_type,
+    f_mode, f_git_branch, f_spell, f_file_type,
     "%=", "%<",
     f_file_format, f_file_pos,
 }

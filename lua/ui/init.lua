@@ -26,9 +26,6 @@ local sl_colors = {
 local sl_highlights = {
     inactive = { fg = sl_colors.black, bg = sl_colors.bg_nc },
 
-    icon_block = { fg = sl_colors.blue, bg = sl_colors.bg },
-    icon_neovim = { fg = sl_colors.green, bg = sl_colors.bg },
-
     mode_normal = { fg = sl_colors.black, bg = sl_colors.green, bold = true },
     mode_insert = { fg = sl_colors.black, bg = sl_colors.blue, bold = true },
     mode_replace = { fg = sl_colors.black, bg = sl_colors.red, bold = true },
