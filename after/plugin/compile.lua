@@ -56,6 +56,9 @@ vim.api.nvim_create_user_command("Cnorm", function(args)
     end
 end, { nargs = "?", bang = true, complete = "dir" })
 
-require("compile.tools.grep").create_user_command("Grep")
 require("compile.tools.git_grep").create_user_command("GGrep")
-require("compile.tools.rg").create_user_command("Rg")
+if vim.fn.executable("rg") == 1 then
+    require("compile.tools.rg").create_user_command("Grep")
+else
+    require("compile.tools.grep").create_user_command("Grep")
+end
